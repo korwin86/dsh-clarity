@@ -1,0 +1,53 @@
+{
+  "name": "dsh-clarity",
+  "version": "0.1.1",
+  "description": "Clarity — agreement-gate plugin for DeepSeek Harness: the agent proposes a plan and waits for your confirmation before touching files or running commands.",
+  "license": "MIT",
+  "author": "korwin86",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/korwin86/dsh-clarity.git"
+  },
+  "homepage": "https://github.com/korwin86/dsh-clarity#readme",
+  "bugs": {
+    "url": "https://github.com/korwin86/dsh-clarity/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "clarity",
+    "approval",
+    "deepseek-harness"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

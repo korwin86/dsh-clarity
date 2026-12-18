@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Clarity — understanding gate",
+    "description": "Clarity stops the assistant from jumping into work until it restates the task and gets your explicit confirmation. Until then only read/search tools are available; write, terminal and subagent tools are locked. Confirm, and work continues as usual. Toggle it per chat from the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

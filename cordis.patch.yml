@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-clarity
+      name: 'dsh-clarity'
+      config: {}
