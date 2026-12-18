@@ -10,7 +10,7 @@ test('package metadata', () => {
   assert.equal(name, 'dsh-clarity');
   assert.ok(Array.isArray(inject) && inject.length > 0);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '0.1.1');
+  assert.equal(pkg.version, '0.1.2');
   assert.equal(pkg.name, 'dsh-clarity');
 });
 
@@ -103,4 +103,11 @@ test('checkPtcProgram ignores the session object', () => {
     args: { code: 'await tools.read({});' },
   };
   assert.deepEqual(checkPtcProgram(execution, ['read']), []);
+});
+
+test('client findEntry does not match unrelated ids containing the short key', () => {
+  const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('id.includes(PACKAGE_NAME)'), 'findEntry must still match by the full package name');
+  assert.ok(!src.includes('id.includes(KEY)'), 'findEntry must not substring-match the short KEY ("clarity")');
+  assert.ok(src.includes('id === KEY'), 'findEntry may still accept an exact short-key namespace');
 });

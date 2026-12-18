@@ -392,6 +392,9 @@ export function apply(ctx, config) {
       if (approvedFor(agent)) return { message: 'dsh-clarity: понимание уже подтверждено.' };
       try {
         const commandId = 'cmd-clarity-' + Date.now().toString(36);
+        // Host-side this append is log-only (dsh-commands appendLifecycle): the CMD_APPROVE
+        // handler is dispatched only through CommandRuntime.execute (the UI slash path), so the
+        // tool path never triggers scheduleContinuation — no double followup.
         agent.session.append('command/run', {
           commandId,
           name: CMD_APPROVE,

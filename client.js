@@ -301,7 +301,10 @@ window.__ModuleLoader__.load({
             return undefined;
           }
           const id = value.ns ?? value.namespace ?? value.key ?? value.name;
-          if (typeof id === 'string' && (id.includes(PACKAGE_NAME) || id.includes(KEY))) {
+          // Match on the full package name (substring) or an exact short-key match only:
+          // a substring match on KEY alone could hit another plugin's section that
+          // merely contains 'clarity' (e.g. dsh-collaborative-clarity).
+          if (typeof id === 'string' && (id.includes(PACKAGE_NAME) || id === KEY)) {
             const values = value.values ?? value.config ?? value.value;
             if (values && typeof values === 'object' && !Array.isArray(values)) return value;
           }
