@@ -5,6 +5,11 @@ begins. The assistant first restates the task in its own words and asks “Did I
 right?”, and only after your explicit yes gets access to tools that change files, run
 commands, or spawn subagents.
 
+Плагин для DeepSeek Harness — гейт подтверждения понимания: «автоматический выключатель»
+перед началом работы. Ассистент сначала пересказывает задачу своими словами и спрашивает:
+«Я всё понял правильно?», и только после твоего явного «да» получает доступ к инструментам,
+которые меняют файлы, запускают команды или вызывают субагентов.
+
 ![Clarity waiting for confirmation](docs/preview-unconfirmed.png)
 ![Clarity confirmed](docs/preview-confirmed.png)
 

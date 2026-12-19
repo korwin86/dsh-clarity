@@ -643,7 +643,7 @@ window.__ModuleLoader__.load({
 
           const row = (label, hint, on, onToggle) => h(
             'div',
-            { style: { display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' } },
+            { style: { display: 'flex', alignItems: 'flex-start', gap: 10 } },
             h(Switch, {
               on,
               onClick: onToggle,
@@ -653,7 +653,7 @@ window.__ModuleLoader__.load({
               onColor: 'var(--dsw-alias-brand-primary)',
               offColor: 'var(--dsw-alias-border-l1)',
             }),
-            h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 180 } },
+            h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 auto', minWidth: 0 } },
               h('span', { style: { fontSize: 13 } }, label),
               hint ? h('span', { style: { fontSize: 11, opacity: 0.6, lineHeight: 1.4 } }, hint) : null,
             ),
