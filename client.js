@@ -9,9 +9,19 @@ window.__ModuleLoader__.load({
     // Mirrors DEFAULT_ALLOW in index.js — the fallback list used while the
     // allowList config stays empty, so the card shows the effective tools.
     const DEFAULT_TOOLS = ['read', 'glob', 'grep', 'web_search', 'web_fetch', 'ask_user_question'];
+    // billion-context tools — the context-management set clarity's gate would
+    // otherwise block until confirmation. Mirrored in the Config schema default.
+    const BILLION_CONTEXT_TOOLS = ['compress', 'decompress', 'search_context', 'acp_status', 'acp_cache', 'acp_read_original_image'];
+    // Built-in groups shown while the config `groups` field is unset. A group is a
+    // named template; the effective permissions still live in allowList.
+    const BUILTIN_GROUPS = [
+      { name: 'Default', tools: DEFAULT_TOOLS.slice() },
+      { name: 'billion-context', tools: BILLION_CONTEXT_TOOLS.slice() },
+    ];
     const TEXTS = {
-      ru: {
-        modeOn: 'Clarity: ВКЛ',
+     ru: {
+        nav: 'Clarity',
+       modeOn: 'Clarity: ВКЛ',
         modeOff: 'Clarity: ВЫКЛ',
         approved: 'Подтверждено',
         waiting: 'Не подтверждено',
@@ -29,6 +39,20 @@ window.__ModuleLoader__.load({
         toolsAdd: 'Добавить',
         toolsPlaceholder: 'имя инструмента',
         toolsRemove: 'Убрать инструмент',
+        configGroups: 'Группы инструментов',
+        configGroupsHint: 'Группа — именованный набор инструментов-заготовок. «Добавить все» / «Удалить все» переносят её инструменты в allowList — реальный список прав. Правка чипов или ввода внутри группы меняет только саму группу, не права.',
+        groupAddAll: 'Добавить все',
+        groupRemoveAll: 'Удалить все',
+        groupInAllow: '{in} из {total} в allowList',
+        groupMissing: 'не хватает: {names}',
+        groupAllInAllow: 'все в allowList',
+        groupEmpty: 'пустая группа — добавьте инструменты',
+        groupCreate: 'Создать группу',
+        groupNamePlaceholder: 'название группы',
+        groupRemove: 'Удалить группу',
+        groupRename: 'Переименовать группу (нажмите на название)',
+        groupDuplicate: 'Группа с таким названием уже есть.',
+        groupToolsAdd: 'В группу',
         configDefault: 'Включать в новых сессиях',
         configSubagents: 'Применять к субагентам',
         configSubagentsHint: 'Выключено по умолчанию: субагент не может сам получить подтверждение от пользователя и может застрять.',
@@ -41,8 +65,9 @@ window.__ModuleLoader__.load({
         noEntry: 'Настройка плагина не найдена в дереве настроек.',
         saveError: 'Не удалось сохранить настройку.',
       },
-      en: {
-        modeOn: 'Clarity: ON',
+     en: {
+        nav: 'Clarity',
+       modeOn: 'Clarity: ON',
         modeOff: 'Clarity: OFF',
         approved: 'Confirmed',
         waiting: 'Not confirmed',
@@ -60,6 +85,20 @@ window.__ModuleLoader__.load({
         toolsAdd: 'Add',
         toolsPlaceholder: 'tool name',
         toolsRemove: 'Remove tool',
+        configGroups: 'Tool groups',
+        configGroupsHint: 'A group is a named template of tools. "Add all" / "Remove all" move its tools into the allowList — the effective permission list. Editing chips or the input inside a group changes only the group, not permissions.',
+        groupAddAll: 'Add all',
+        groupRemoveAll: 'Remove all',
+        groupInAllow: '{in} of {total} in allowList',
+        groupMissing: 'missing: {names}',
+        groupAllInAllow: 'all in allowList',
+        groupEmpty: 'empty group — add some tools',
+        groupCreate: 'Create group',
+        groupNamePlaceholder: 'group name',
+        groupRemove: 'Delete group',
+        groupRename: 'Rename group (click the name)',
+        groupDuplicate: 'A group with this name already exists.',
+        groupToolsAdd: 'To group',
         configDefault: 'Enable in new sessions',
         configSubagents: 'Apply to subagents',
         configSubagentsHint: 'Off by default: a subagent cannot get user confirmation on its own and may get stuck.',
@@ -328,11 +367,36 @@ window.__ModuleLoader__.load({
         const hasAllowList = (values) => Array.isArray(values && values.allowList)
           && values.allowList.some((item) => typeof item === 'string' && item.trim().length > 0);
 
+        // Normalize a stored groups array. Falls back to the built-in pair when the
+        // field is absent (older host, or the schema default not resolved yet).
+        const cleanGroups = (raw) => {
+          const out = [];
+          for (const item of Array.isArray(raw) ? raw : []) {
+            if (!item || typeof item !== 'object') continue;
+            const name = String(item.name ?? '').trim();
+            const tools = [];
+            for (const t of Array.isArray(item.tools) ? item.tools : []) {
+              const tool = typeof t === 'string' ? t.trim() : '';
+              if (tool.length > 0 && !tools.includes(tool)) tools.push(tool);
+            }
+            out.push({ name, tools });
+          }
+          return out;
+        };
+        const effectiveGroups = (values) => {
+          const raw = values && values.groups;
+          if (Array.isArray(raw)) return cleanGroups(raw);
+          return BUILTIN_GROUPS.map((g) => ({ name: g.name, tools: g.tools.slice() }));
+        };
+
         function ConfigCard(ownerProps) {
           const texts = textsFor();
           if (ownerProps && ownerProps.view === 'summary') return null;
           const [state, setState] = React.useState({ loading: true });
           const [toolInput, setToolInput] = React.useState('');
+          const [groupInputs, setGroupInputs] = React.useState({});
+          const [newGroupName, setNewGroupName] = React.useState('');
+          const [renaming, setRenaming] = React.useState(null);
           const [saved, setSaved] = React.useState(false);
           const [notice, setNotice] = React.useState(undefined);
           const formRef = React.useRef(null);
@@ -352,6 +416,7 @@ window.__ModuleLoader__.load({
                   subagents: values.applyToSubagents === true,
                   cont: values.continueOnApprove !== false,
                   tools: effectiveTools(values),
+                  groups: effectiveGroups(values),
                   customized: hasAllowList(values),
                   missing: !Array.isArray(values.allowList),
                 });
@@ -370,6 +435,7 @@ window.__ModuleLoader__.load({
                 subagents: values.applyToSubagents === true,
                 cont: values.continueOnApprove !== false,
                 tools: effectiveTools(values),
+                groups: effectiveGroups(values),
                 customized: hasAllowList(values),
                 missing: !Array.isArray(values.allowList),
                 ns: entry.ns ?? entry.namespace ?? entry.key ?? entry.name,
@@ -439,6 +505,142 @@ window.__ModuleLoader__.load({
             commitTools([...(state.tools || []), name]);
           };
 
+          // --- groups: named templates that write into allowList ---
+          const commitGroups = (next) => {
+            write('groups', cleanGroups(next));
+          };
+          const addToolToGroup = (index, tool) => {
+            const groups = (state.groups || []).map((g, i) => (i === index ? { ...g, tools: [...g.tools, tool] } : g));
+            commitGroups(groups);
+          };
+          const removeToolFromGroup = (index, tool) => {
+            const groups = (state.groups || []).map((g, i) => (i === index ? { ...g, tools: g.tools.filter((t) => t !== tool) } : g));
+            commitGroups(groups);
+          };
+          const addToolToGroupInput = (index) => {
+            const tool = String(groupInputs[index] ?? '').trim();
+            if (tool.length === 0) return;
+            setGroupInputs((prev) => ({ ...prev, [index]: '' }));
+            const g = (state.groups || [])[index];
+            if (!g) return;
+            if (g.tools.includes(tool)) { setNotice(texts.toolsDuplicate); return; }
+            setNotice(undefined);
+            addToolToGroup(index, tool);
+          };
+          const groupAddAll = (index) => {
+            const g = (state.groups || [])[index];
+            if (!g) return;
+            const merged = [...(state.tools || [])];
+            for (const t of g.tools) if (!merged.includes(t)) merged.push(t);
+            commitTools(merged);
+          };
+          const groupRemoveAll = (index) => {
+            const g = (state.groups || [])[index];
+            if (!g) return;
+            const set = new Set(g.tools);
+            commitTools((state.tools || []).filter((t) => !set.has(t)));
+          };
+          const createGroup = () => {
+            const name = newGroupName.trim();
+            if (name.length === 0) return;
+            setNewGroupName('');
+            if ((state.groups || []).some((g) => g.name === name)) { setNotice(texts.groupDuplicate); return; }
+            setNotice(undefined);
+            commitGroups([...(state.groups || []), { name, tools: [] }]);
+          };
+          const deleteGroup = (index) => {
+            commitGroups((state.groups || []).filter((_, i) => i !== index));
+          };
+          const renameGroup = (index, name) => {
+            const trimmed = String(name).trim();
+            const g = (state.groups || [])[index];
+            if (!g || g.name === trimmed || trimmed.length === 0) return;
+            commitGroups((state.groups || []).map((item, i) => (i === index ? { ...item, name: trimmed } : item)));
+          };
+
+          const groupCard = (g, gi) => {
+            const allowSet = new Set(state.tools || []);
+            const inCount = g.tools.filter((t) => allowSet.has(t)).length;
+            const missing = g.tools.filter((t) => !allowSet.has(t));
+            const total = g.tools.length;
+            const isRenaming = renaming && renaming.index === gi;
+            const inputStyle = { font: 'inherit', fontSize: 12, padding: '2px 8px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', minWidth: 110 };
+            const buttonStyle = (off) => ({ font: 'inherit', fontSize: 12, padding: '2px 10px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', cursor: off ? 'default' : 'pointer', opacity: off ? 0.5 : 1 });
+            const addOff = disabled || String(groupInputs[gi] ?? '').trim().length === 0;
+            const bulkOff = disabled || total === 0;
+            return h(
+              'div',
+              { key: gi, style: { display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)' } },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+                isRenaming
+                  ? h('input', {
+                      autoFocus: true,
+                      value: renaming.value,
+                      onChange: (event) => setRenaming((r) => ({ ...r, value: event.target.value })),
+                      onBlur: () => { renameGroup(gi, renaming.value); setRenaming(null); },
+                      onKeyDown: (event) => {
+                        if (event.key === 'Enter') { event.preventDefault(); renameGroup(gi, renaming.value); setRenaming(null); }
+                        else if (event.key === 'Escape') { event.preventDefault(); setRenaming(null); }
+                      },
+                      disabled,
+                      style: { font: 'inherit', fontSize: 13, fontWeight: 600, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', padding: '1px 6px', borderRadius: 4, flex: '1 1 auto', minWidth: 80 },
+                    })
+                  : h('span', {
+                      title: texts.groupRename,
+                      onClick: () => { if (!disabled) setRenaming({ index: gi, value: g.name }); },
+                      style: { fontSize: 13, fontWeight: 600, color: 'var(--dsw-alias-label-primary)', cursor: disabled ? 'default' : 'pointer', flex: '1 1 auto', minWidth: 80, padding: '1px 4px', borderRadius: 4 },
+                    }, g.name || '—'),
+                h('button', {
+                  type: 'button',
+                  title: texts.groupRemove,
+                  'aria-label': texts.groupRemove + ': ' + g.name,
+                  disabled,
+                  onClick: () => deleteGroup(gi),
+                  style: { border: 'none', background: 'transparent', color: 'var(--dsw-alias-label-secondary)', cursor: disabled ? 'default' : 'pointer', fontSize: 14, lineHeight: '16px', padding: '0 4px', flex: 'none' },
+                }, '×'),
+              ),
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' } },
+                ...g.tools.map((t) => h('span', {
+                  key: t,
+                  style: { display: 'inline-flex', alignItems: 'center', gap: 2, padding: '1px 4px 1px 8px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', fontSize: 12, lineHeight: '18px' },
+                },
+                  t,
+                  h('button', {
+                    type: 'button',
+                    title: texts.toolsRemove,
+                    'aria-label': texts.toolsRemove + ': ' + t,
+                    disabled,
+                    onClick: () => removeToolFromGroup(gi, t),
+                    style: { border: 'none', background: 'transparent', color: 'var(--dsw-alias-label-secondary)', cursor: disabled ? 'default' : 'pointer', fontSize: 13, lineHeight: '16px', padding: '0 4px' },
+                  }, '×'),
+                )),
+                h('input', {
+                  value: groupInputs[gi] ?? '',
+                  onChange: (event) => setGroupInputs((prev) => ({ ...prev, [gi]: event.target.value })),
+                  onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); addToolToGroupInput(gi); } },
+                  placeholder: texts.toolsPlaceholder,
+                  disabled,
+                  style: inputStyle,
+                }),
+                h('button', { type: 'button', onClick: () => addToolToGroupInput(gi), disabled: addOff, style: buttonStyle(addOff) }, texts.groupToolsAdd),
+              ),
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: 11, minHeight: 15 } },
+                total === 0
+                  ? h('span', { style: { opacity: 0.5 } }, texts.groupEmpty)
+                  : missing.length > 0
+                    ? h(React.Fragment, null,
+                        h('span', { style: { opacity: 0.7 } }, texts.groupInAllow.replace('{in}', String(inCount)).replace('{total}', String(total))),
+                        h('span', { style: { color: 'var(--dsw-alias-state-warning-primary, #d97706)' } }, texts.groupMissing.replace('{names}', missing.join(', '))),
+                      )
+                    : h('span', { style: { color: 'var(--dsw-alias-state-success-primary, #2f9e63)' } }, texts.groupAllInAllow),
+              ),
+              h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } },
+                h('button', { type: 'button', onClick: () => groupAddAll(gi), disabled: bulkOff, style: buttonStyle(bulkOff) }, texts.groupAddAll),
+                h('button', { type: 'button', onClick: () => groupRemoveAll(gi), disabled: bulkOff, style: buttonStyle(bulkOff) }, texts.groupRemoveAll),
+              ),
+            );
+          };
+
           const row = (label, hint, on, onToggle) => h(
             'div',
             { style: { display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' } },
@@ -469,6 +671,27 @@ window.__ModuleLoader__.load({
                   row(texts.configDefault, null, state.enabled === true, () => write('defaultEnabled', state.enabled !== true)),
                   row(texts.configSubagents, texts.configSubagentsHint, state.subagents === true, () => write('applyToSubagents', state.subagents !== true)),
                   row(texts.configContinue, texts.configContinueHint, state.cont !== false, () => write('continueOnApprove', state.cont === false)),
+                  h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 2 } },
+                    h('span', { style: { fontSize: 13, fontWeight: 600 } }, texts.configGroups),
+                    h('span', { style: { fontSize: 11, opacity: 0.6, lineHeight: 1.4 } }, texts.configGroupsHint),
+                    ...(state.groups || []).map((g, gi) => groupCard(g, gi)),
+                    h('div', { style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' } },
+                      h('input', {
+                        value: newGroupName,
+                        onChange: (event) => { setNewGroupName(event.target.value); setNotice(undefined); },
+                        onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); createGroup(); } },
+                        placeholder: texts.groupNamePlaceholder,
+                        disabled,
+                        style: { font: 'inherit', fontSize: 12, padding: '2px 8px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', minWidth: 140 },
+                      }),
+                      h('button', {
+                        type: 'button',
+                        onClick: createGroup,
+                        disabled: disabled || newGroupName.trim().length === 0,
+                        style: { font: 'inherit', fontSize: 12, padding: '2px 10px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)', cursor: disabled || newGroupName.trim().length === 0 ? 'default' : 'pointer' },
+                      }, texts.groupCreate),
+                    ),
+                  ),
                   h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, marginTop: 2 } },
                     h('span', { style: { fontSize: 13, fontWeight: 600 } }, texts.configTools),
                     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' } },
@@ -550,12 +773,15 @@ window.__ModuleLoader__.load({
           );
         }
 
-        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
-          name: 'plugins.bundle.config',
-          key: PACKAGE_NAME,
-          label: () => 'dsh-clarity',
-        }, ConfigCard));
-      },
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: 'dsh-clarity',
+          order: 46,
+          label: () => textsFor().nav,
+        }, function (ownerProps) {
+          return React.createElement(ConfigCard, ownerProps || {});
+        }));
+     },
     };
   },
 });

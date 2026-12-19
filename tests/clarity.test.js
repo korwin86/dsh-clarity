@@ -10,7 +10,7 @@ test('package metadata', () => {
   assert.equal(name, 'dsh-clarity');
   assert.ok(Array.isArray(inject) && inject.length > 0);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '0.1.2');
+  assert.equal(pkg.version, '0.1.3');
   assert.equal(pkg.name, 'dsh-clarity');
 });
 
@@ -19,6 +19,28 @@ test('Config schema is declared', () => {
   // which the host uses to build the settings form.
   assert.equal(typeof Config, 'function');
   assert.ok(Config !== null);
+});
+
+test('Config schema declares groups with built-in defaults', () => {
+  // groups is a named-template field alongside allowList; the host form and the
+  // client both rely on it. Built-ins: the read-only Default six + billion-context.
+  assert.ok(Config.dict && typeof Config.dict === 'object', 'Config must expose a field dict');
+  assert.ok('groups' in Config.dict, 'Config must declare a groups field');
+  assert.ok('allowList' in Config.dict, 'Config must still declare allowList');
+  const def = Config.dict.groups.meta && Config.dict.groups.meta.default;
+  assert.ok(Array.isArray(def), 'groups default must be an array');
+  assert.equal(def.length, 2, 'groups default must hold the two built-in groups');
+  const byName = Object.fromEntries(def.map((g) => [g.name, g.tools]));
+  assert.deepEqual(byName.Default, ['read', 'glob', 'grep', 'web_search', 'web_fetch', 'ask_user_question']);
+  assert.deepEqual(byName['billion-context'], ['compress', 'decompress', 'search_context', 'acp_status', 'acp_cache', 'acp_read_original_image']);
+});
+
+test('client exposes group management and persists groups', () => {
+  const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('effectiveGroups'), 'client must compute effective groups');
+  assert.ok(src.includes('billion-context'), 'client must mirror the billion-context group');
+  assert.ok(src.includes("write('groups'"), 'client must persist groups via write');
+  assert.ok(src.includes('groupCard'), 'client must render group cards');
 });
 
 test('DEFAULT_ALLOW is the read-only six', () => {

@@ -134,6 +134,17 @@ export const Config = Schema.object({
     .description('Инструменты, доступные до подтверждения понимания. Пусто — набор только для чтения: read, glob, grep, web_search, web_fetch, ask_user_question.')
     .loose()
     .volatile(),
+  groups: Schema.array(Schema.object({
+    name: Schema.string().description('Название группы.'),
+    tools: Schema.array(Schema.string()).description('Имена инструментов в группе.'),
+  }))
+    .default([
+      { name: 'Default', tools: ['read', 'glob', 'grep', 'web_search', 'web_fetch', 'ask_user_question'] },
+      { name: 'billion-context', tools: ['compress', 'decompress', 'search_context', 'acp_status', 'acp_cache', 'acp_read_original_image'] },
+    ])
+    .description('Именованные наборы инструментов для быстрой записи в allowList. Группа — шаблон; реальные права по-прежнему в allowList.')
+    .loose()
+    .volatile(),
 }).loose();
 
 // Volatile fields arrive as live references on newer hosts; plain values elsewhere.

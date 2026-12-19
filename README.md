@@ -48,21 +48,54 @@ Until confirmation the allowed-tool list is read-only by default. In code-mode s
 the plugin also parses `run_code` programs and applies the same gate to mutating calls
 inside them.
 
+### Compatibility with billion-context
+
+Until you confirm, Clarity only lets through the tools on the **allow list** (default:
+`read`, `glob`, `grep`, `web_search`, `web_fetch`, `ask_user_question`, plus
+`confirm_understanding` itself). The billion-context context-management tools —
+`compress`, `decompress`, `search_context`, `acp_status`, `acp_cache`,
+`acp_read_original_image` — are **not** on that default list, so before confirmation they
+are locked like any other tool outside the allow list.
+
+To keep context management available while Clarity waits:
+
+- **One click (recommended):** open **Settings → Clarity**, find the built-in
+  **billion-context** group under *Groups*, and press **Add all**. Its six tools are
+  merged into the allow list and work before confirmation.
+- **Manually:** add each tool name to the allow list in the same card.
+
+After you confirm, the gate lifts and every tool runs regardless of the list. The group is
+only a convenience template — the allow list stays the single source of truth for what is
+permitted.
+
 ### Subagents
 
 By default Clarity is **not** applied to subagents: a delegated agent cannot get the
 confirmation from the user by itself and risks getting stuck. If needed, enable
-“Apply to subagents” in the plugin settings.
+“Apply to subagents” in **Settings → Clarity**.
 
 ### Settings
+
+Open **Settings → Clarity** (a sidebar item; the plugin page shows only this README);
+changes are saved as soon as you make them.
 
 - **Enable in new sessions** (`defaultEnabled`) — the default value for new chats.
 - **Apply to subagents** (`applyToSubagents`) — whether to extend the mode to delegated
   tasks.
 - **Wake the assistant after confirmation** (`continueOnApprove`) — start work right
   after the toggle click, without waiting for a new message.
-- **Allowed tools list** (`allowList`) — by default `read`, `glob`, `grep`,
-  `web_search`, `web_fetch`, `ask_user_question`.
+- **Allowed tools list** (`allowList`) — the tools reachable before confirmation; by
+  default `read`, `glob`, `grep`, `web_search`, `web_fetch`, `ask_user_question`. Add or
+  remove tools by name.
+- **Groups** — named templates of tool sets. Two are built in: **Default** (the read-only
+  six) and **billion-context** (the six context-management tools). **Add all** merges a
+  group's tools into the allow list, **Remove all** takes them back out. You can create,
+  rename, and delete your own groups, and add or remove tools inside any group.
+
+**Where the values live.** The settings are part of the plugin configuration in your DSH
+profile — not inside the package — so they survive reinstalling or upgrading `dsh-clarity`:
+the package files are replaced, the profile configuration is not. Advanced users can edit
+the same values directly in the profile configuration (YAML) instead of the UI.
 
 ### Commands
 
@@ -114,21 +147,54 @@ you confirm: via the toggle, `/clarity-approve`, or your answer in the chat.
 сессиях code-mode плагин также парсит программы `run_code` и накладывает тот же гейт на
 мутирующие вызовы внутри них.
 
+### Совместимость с billion-context
+
+Пока вы не подтвердили задачу, Clarity пропускает только инструменты из **списка
+разрешённых** (allowList; по умолчанию `read`, `glob`, `grep`, `web_search`, `web_fetch`,
+`ask_user_question`, плюс сам `confirm_understanding`). Инструменты контекст-менеджмента
+billion-context — `compress`, `decompress`, `search_context`, `acp_status`, `acp_cache`,
+`acp_read_original_image` — в этот список по умолчанию **не входят**, поэтому до
+подтверждения они блокируются как любой инструмент вне allowList.
+
+Чтобы контекст-менеджмент оставался доступен, пока Clarity ждёт подтверждения:
+
+- **В один клик (рекомендуется):** откройте **Настройки → Clarity**, найдите встроенную
+  группу **billion-context** в разделе *Группы* и нажмите **Add all**. её шесть
+  инструментов добавятся в allowList и будут работать до подтверждения.
+- **Вручную:** допишите каждый инструмент в allowList в той же карточке.
+
+После подтверждения гейт снимается и работают все инструменты независимо от списка.
+Группа — лишь удобный шаблон; единым источником прав по-прежнему остаётся allowList.
+
 ### Субагенты
 
 По умолчанию Clarity **не** применяется к субагентам: делегированный агент не может сам
 получить подтверждение от пользователя и рискует застрять. Если нужно, включите
-«Применять к субагентам» в настройках плагина.
+«Применять к субагентам» в **Настройки → Clarity**.
 
 ### Настройки
+
+Откройте **Настройки → Clarity** (пункт боковика; страница плагина показывает только
+этот README); изменения сохраняются сразу.
 
 - **Включать в новых сессиях** (`defaultEnabled`) — значение по умолчанию для новых чатов.
 - **Применять к субагентам** (`applyToSubagents`) — распространять ли режим на
   делегированные задачи.
 - **Будить ассистента после подтверждения** (`continueOnApprove`) — сразу начинать работу
   после нажатия на тумблер, не дожидаясь нового сообщения.
-- **Список разрешённых инструментов** (`allowList`) — по умолчанию `read`, `glob`, `grep`,
-  `web_search`, `web_fetch`, `ask_user_question`.
+- **Список разрешённых инструментов** (`allowList`) — инструменты, доступные до
+  подтверждения; по умолчанию `read`, `glob`, `grep`, `web_search`, `web_fetch`,
+  `ask_user_question`. Добавляйте и убирайте инструменты по имени.
+- **Группы** — именованные наборы инструментов. Встроены две: **Default** (шесть
+  только-для-чтения) и **billion-context** (шесть инструментов контекст-менеджмента).
+  **Add all** добавляет инструменты группы в allowList, **Remove all** убирает их обратно.
+  Свои группы можно создавать, переименовывать и удалять, а также добавлять и убирать
+  инструменты в любой группе.
+
+**Где хранятся значения.** Настройки — часть конфигурации плагина в вашем профиле DSH, а
+не внутри пакета, поэтому они переживают переустановку или обновление `dsh-clarity`:
+файлы пакета заменяются, а конфигурация профиля — нет. Продвинутые пользователи могут
+править те же значения напрямую в конфигурации профиля (YAML) вместо UI.
 
 ### Команды
 
