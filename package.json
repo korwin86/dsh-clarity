@@ -1,6 +1,6 @@
 {
   "name": "dsh-clarity",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "dsh-clarity keeps the assistant from starting work too early: it first restates the task and agrees on a plan, and only after your confirmation gets access to editing files, running commands, and spawning subagents. Until then, only reading and search tools are available. The plugin works independently in each chat and is toggled next to the message input.",
   "license": "MIT",
   "author": "korwin86",
