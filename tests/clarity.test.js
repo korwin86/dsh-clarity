@@ -140,3 +140,13 @@ test('client uses the Host bundle entry id for the shared settings form', () => 
   assert.ok(src.includes('forms.get(FORM_ENTRY_ID)'), 'settings form must be opened by its Host entry id');
   assert.ok(src.includes("'remote:commands'") && src.includes("'remote:settings'"), 'client must inject associated remote namespaces with colons');
 });
+
+test('plugin metadata uses the package name in every locale', () => {
+  for (const language of ['ru', 'en']) {
+    const meta = JSON.parse(readFileSync(new URL(`../locale/${language}.json`, import.meta.url), 'utf8')).meta;
+    assert.equal(meta.title, 'dsh-clarity', `${language} title must be the package name`);
+    assert.ok(meta.description.startsWith('dsh-clarity '), `${language} description must use the package name`);
+  }
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(pkg.description.startsWith('dsh-clarity '), 'package description must use the package name');
+});

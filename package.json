@@ -1,7 +1,7 @@
 {
   "name": "dsh-clarity",
   "version": "0.1.5",
-  "description": "Clarity — agreement-gate plugin for DeepSeek Harness: the agent proposes a plan and waits for your confirmation before touching files or running commands.",
+  "description": "dsh-clarity keeps the assistant from starting work too early: it first restates the task and agrees on a plan, and only after your confirmation gets access to editing files, running commands, and spawning subagents. Until then, only reading and search tools are available. The plugin works independently in each chat and is toggled next to the message input.",
   "license": "MIT",
   "author": "korwin86",
   "repository": {

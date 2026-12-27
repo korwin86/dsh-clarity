@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
     ];
     const TEXTS = {
      ru: {
-        nav: 'Clarity',
+        nav: 'dsh-clarity',
        modeOn: 'Clarity: ВКЛ',
         modeOff: 'Clarity: ВЫКЛ',
         approved: 'Подтверждено',
@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
         modeTitle: 'Clarity: включить или выключить проверку понимания в этом чате',
         switchTitle: 'Clarity: подтверждено — нажмите, чтобы снять подтверждение',
         switchWaitingTitle: 'Clarity: понимание не подтверждено. Нажмите, чтобы подтвердить вручную.',
-        configHeader: 'Clarity — режим проверки понимания',
+        configHeader: 'dsh-clarity — режим проверки понимания',
         configHint: 'Пока понимание не подтверждено, ассистент видит только инструменты из списка «Инструменты до подтверждения». Подтверждение снимается кнопкой-переключателем в чате.',
         configTools: 'Инструменты до подтверждения',
         configToolsHint: 'Пока список не менялся, действуют шесть инструментов по умолчанию. confirm_understanding доступен всегда — его нельзя убрать.',
@@ -69,7 +69,7 @@ window.__ModuleLoader__.load({
         saveError: 'Не удалось сохранить настройку.',
       },
      en: {
-        nav: 'Clarity',
+        nav: 'dsh-clarity',
        modeOn: 'Clarity: ON',
         modeOff: 'Clarity: OFF',
         approved: 'Confirmed',
@@ -77,7 +77,7 @@ window.__ModuleLoader__.load({
         modeTitle: 'Clarity: toggle the understanding check for this chat',
         switchTitle: 'Clarity: confirmed — click to revoke the confirmation',
         switchWaitingTitle: 'Clarity: understanding is not confirmed. Click to confirm manually.',
-        configHeader: 'Clarity — understanding gate',
+        configHeader: 'dsh-clarity — understanding gate',
         configHint: 'Until understanding is confirmed, the assistant only sees the tools listed under "Tools before confirmation". The switch in the chat revokes the confirmation.',
         configTools: 'Tools before confirmation',
         configToolsHint: 'Until you change the list, the six default tools apply. confirm_understanding is always available and cannot be removed.',
