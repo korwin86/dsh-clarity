@@ -10,7 +10,7 @@ test('package metadata', () => {
   assert.equal(name, 'dsh-clarity');
   assert.ok(Array.isArray(inject) && inject.length > 0);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '0.1.5');
+  assert.equal(pkg.version, '0.1.6');
   assert.equal(pkg.name, 'dsh-clarity');
 });
 
