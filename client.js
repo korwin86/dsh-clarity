@@ -6,6 +6,9 @@ window.__ModuleLoader__.load({
 
     const KEY = 'clarity';
     const PACKAGE_NAME = 'dsh-clarity';
+    // The Host assigns bundle rows an `include:<rowId>` entry id; the settings
+    // namespace is keyed by that unique id, not by the package or patch name.
+    const FORM_ENTRY_ID = 'include:dsh-clarity';
     // Mirrors DEFAULT_ALLOW in index.js — the fallback list used while the
     // allowList config stays empty, so the card shows the effective tools.
     const DEFAULT_TOOLS = ['read', 'glob', 'grep', 'web_search', 'web_fetch', 'ask_user_question'];
@@ -114,7 +117,7 @@ window.__ModuleLoader__.load({
     };
 
     return {
-      inject: ['slots', 'remote', 'remote.commands', 'remote.settings'],
+      inject: ['slots', 'remote', 'remote:commands', 'remote:settings'],
       apply(ctx) {
         const locale = typeof ctx.get === 'function' ? (() => { try { return ctx.get('locale'); } catch { return undefined; } })() : undefined;
         if (locale && typeof locale.register === 'function') {
@@ -208,7 +211,7 @@ window.__ModuleLoader__.load({
             try { const remote = ctx.get('remote'); commands = remote && remote.commands; } catch { commands = undefined; }
           }
           if (!commands || typeof commands.execute !== 'function') return 'no-commands-transport';
-          const envelope = await commands.execute(sessionId, line, [], new AbortController().signal);
+          const envelope = await commands.execute(sessionId, line, []);
           if (envelope && typeof envelope === 'object' && 'ok' in envelope && envelope.ok !== true) {
             const error = envelope.error;
             throw new Error(typeof error === 'string' ? error : (error && error.message) || 'command failed');
@@ -404,7 +407,7 @@ window.__ModuleLoader__.load({
           const reload = React.useCallback(() => {
             const forms = configForms();
             if (forms) {
-              try { formRef.current = forms.get(PACKAGE_NAME); } catch { formRef.current = null; }
+              try { formRef.current = forms.get(FORM_ENTRY_ID); } catch { formRef.current = null; }
               if (formRef.current) {
                 // The shared config form resolves schema defaults and re-reads
                 // on Host changes, so the switches show the effective values.

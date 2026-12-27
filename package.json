@@ -1,6 +1,6 @@
 {
   "name": "dsh-clarity",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Clarity — agreement-gate plugin for DeepSeek Harness: the agent proposes a plan and waits for your confirmation before touching files or running commands.",
   "license": "MIT",
   "author": "korwin86",
@@ -20,7 +20,7 @@
     "deepseek-harness"
   ],
   "engines": {
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "dsh": "^0.4.0-rc.1"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.4"

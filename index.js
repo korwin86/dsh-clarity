@@ -5,8 +5,8 @@
 // sees read tools plus `confirm_understanding`, and the "agree first" prompt is
 // added to the system prompt.
 //
-// Important: every predicate handed to the tool registry (tool `when`,
-// `guard`) must be synchronous and service-free. The host evaluates them while
+// Important: every predicate handed to the tool registry (`guard`) must be
+// synchronous and service-free. The host evaluates them while
 // preparing a step, sometimes from an inactive context, where touching
 // `ctx.sessions`/`ctx.agents` rejects with `inactive context`. State is read
 // from the projection through the agent's own session object instead.
@@ -112,6 +112,38 @@ export const name = 'dsh-clarity';
 
 export const inject = ['agents', 'commands', 'sessionProjections', 'systemPrompt', 'tools'];
 
+// Small per-Agent registry accepted by ctx.tools.include(registry). It follows
+// the contract of the host's AgentToolRegistry: the unscoped view lists every
+// registered tool, while a scoped view only lists the names added for that
+// Agent. Keeping it local avoids making test imports depend on a host package.
+const createPerAgentToolRegistry = () => {
+  const entries = new Map();
+  const added = new WeakMap();
+  return {
+    register(definition) {
+      if (entries.has(definition.name)) throw new Error(`duplicate tool registration: ${definition.name}`);
+      entries.set(definition.name, definition);
+      return () => {
+        if (entries.get(definition.name) === definition) entries.delete(definition.name);
+      };
+    },
+    set(agent, names) {
+      const unknown = names.filter((name) => !entries.has(name));
+      if (unknown.length > 0) throw new Error(`cannot add unregistered tool(s) ${unknown.join(', ')} to an Agent`);
+      added.set(agent, new Set(names));
+    },
+    get(toolName, scope) {
+      if (scope !== undefined && added.get(scope)?.has(toolName) !== true) return undefined;
+      return entries.get(toolName);
+    },
+    getAll(scope) {
+      if (scope === undefined) return [...entries.values()];
+      const names = added.get(scope);
+      return names === undefined ? [] : [...entries.values()].filter((tool) => names.has(tool.name));
+    },
+  };
+};
+
 // The host builds the plugin's settings form from this schema and persists
 // edits into the profile layer. Volatile fields update the live config.
 export const Config = Schema.object({
@@ -169,6 +201,10 @@ export function apply(ctx, config) {
   let projection = null;
   let disposed = false;
   const agentCleanups = new Map();
+  // The confirm tool is offered only to Agents that are currently locked.
+  // A plain register() takes no per-agent condition in DSH 0.4, so the
+  // provider uses the documented per-Agent registry and includes it once.
+  const confirmTools = createPerAgentToolRegistry();
   // A restriction effect belongs to the agent's scope, not to this plugin
   // fiber. Keeping the disposers in a process-wide registry lets a reloaded or
   // disabled plugin lift masks left behind by its previous instance; otherwise
@@ -233,6 +269,15 @@ export function apply(ctx, config) {
   const promptText = (agent) => {
     if (!enabledFor(agent)) return '';
     return approvedFor(agent) ? APPROVED_PROMPT : ACTIVE_PROMPT;
+  };
+
+  const syncConfirmTool = (agent) => {
+    if (!agent) return;
+    try {
+      confirmTools.set(agent, lockedFor(agent) ? [CONFIRM_TOOL] : []);
+    } catch (error) {
+      console.warn('dsh-clarity: confirm tool sync failed', error);
+    }
   };
 
   // zod is not importable from a dependency-free bundle; the projection runtime
@@ -353,6 +398,7 @@ export function apply(ctx, config) {
   const applyRestriction = (agent) => {
     const id = sessionIdOf(agent);
     if (!id || !agent || !agent.ctx) return;
+    syncConfirmTool(agent);
     const store = sharedRestrictions();
     const current = store.get(id);
     if (!lockedFor(agent)) {
@@ -509,12 +555,10 @@ export function apply(ctx, config) {
   ];
 
   const toolDisposers = [
-    // Global registration with a per-agent condition: the tool follows the
-    // target agent through the activation context, so it survives reconnects and
-    // does not collide with per-agent copies after a plugin reload.
-    ctx.tools.register(confirmToolDefinition, {
-      when: (activation) => lockedFor(activation && activation.agent),
-    }),
+    // Per-agent visibility: included in the plugin scope so Agents inherit it,
+    // and exposed only through syncConfirmTool() while that Agent is locked.
+    confirmTools.register(confirmToolDefinition),
+    ctx.tools.include(confirmTools),
     ctx.tools.guard((execution) => {
       if (!execution || execution.name === CONFIRM_TOOL) return undefined;
       const target = execution.agent;

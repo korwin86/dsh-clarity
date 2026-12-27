@@ -10,7 +10,7 @@ test('package metadata', () => {
   assert.equal(name, 'dsh-clarity');
   assert.ok(Array.isArray(inject) && inject.length > 0);
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.version, '0.1.3');
+  assert.equal(pkg.version, '0.1.5');
   assert.equal(pkg.name, 'dsh-clarity');
 });
 
@@ -132,4 +132,11 @@ test('client findEntry does not match unrelated ids containing the short key', (
   assert.ok(src.includes('id.includes(PACKAGE_NAME)'), 'findEntry must still match by the full package name');
   assert.ok(!src.includes('id.includes(KEY)'), 'findEntry must not substring-match the short KEY ("clarity")');
   assert.ok(src.includes('id === KEY'), 'findEntry may still accept an exact short-key namespace');
+});
+
+test('client uses the Host bundle entry id for the shared settings form', () => {
+  const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("FORM_ENTRY_ID = 'include:dsh-clarity'"), 'settings form must target the include: entry id');
+  assert.ok(src.includes('forms.get(FORM_ENTRY_ID)'), 'settings form must be opened by its Host entry id');
+  assert.ok(src.includes("'remote:commands'") && src.includes("'remote:settings'"), 'client must inject associated remote namespaces with colons');
 });
